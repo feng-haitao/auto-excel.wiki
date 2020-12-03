@@ -14,37 +14,61 @@ Excel import and export is very common in software development, as long as you a
 
 **AutoExcel** does not over-encapsulate the POI, but makes full use of Excel's own feature-the name manager, through some tricks, the cell and the data source are mapped, thereby decoupling the programmer and the POI, and avoid hard code, so that import and export work becomes enjoyable and no longer boring.
 
+## Features
+
+- Export with template
+  - Support multiple sheets
+  - Support basic object and table data
+  - A single sheet supports multiple data sources of variable length
+  - Support horizontal filling of data
+  - Automatically apply cell style
+  - Auto fill in line number
+  - Auto fill formula
+  - Automatic summary
+- Export directly
+  - Support multiple sheets
+  - Export with basic style
+  - Automatically adjust column width
+- Import
+  - Support multiple sheets
+  - Automatic data type conversion
+- Support millions of data import and export in seconds
+
 ## Function preview
 
 | Before export                                                | After export                                                 |
 | :----------------------------------------------------------- | ------------------------------------------------------------ |
-| ![image](http://www.fenghaitao.net/wp-content/uploads/2020/08/basic_object.png) | ![image](http://www.fenghaitao.net/wp-content/uploads/2020/08/basic_object_result.png) |
-| ![image](http://www.fenghaitao.net/wp-content/uploads/2020/08/single_table.png) | ![image](http://www.fenghaitao.net/wp-content/uploads/2020/08/single_table_result.png) |
-| ![image](http://www.fenghaitao.net/wp-content/uploads/2020/08/multi_table.png) | ![image](http://www.fenghaitao.net/wp-content/uploads/2020/08/multi_table_result.png) |
-| ![image](http://www.fenghaitao.net/wp-content/uploads/2020/08/fill_data_to_the_right.png) | ![image](http://www.fenghaitao.net/wp-content/uploads/2020/08/fill_data_to_the_right_result.png) |
+| ![image](http://www.fenghaitao.net/wp-content/uploads/2020/12/basic_object.png) | ![image](http://www.fenghaitao.net/wp-content/uploads/2020/12/basic_object_result.png) |
+| ![image](http://www.fenghaitao.net/wp-content/uploads/2020/12/single_table.png) | ![image](http://www.fenghaitao.net/wp-content/uploads/2020/12/single_table_result.png) |
+| ![image](http://www.fenghaitao.net/wp-content/uploads/2020/12/multi_table.png) | ![image](http://www.fenghaitao.net/wp-content/uploads/2020/12/multi_table_result.png) |
+| ![image](http://www.fenghaitao.net/wp-content/uploads/2020/12/fill_data_to_the_right.png) | ![image](http://www.fenghaitao.net/wp-content/uploads/2020/12/fill_data_to_the_right_result.png) |
 
-To achieve the above export, you only need to write the following small amount of code (you need additional code to prepare the data source, for example, from the database)
+To achieve all of the above exports, you only need to write the following small amount of code (you need additional code to prepare the data source, for example, from the database. In the following example, use `DataGenerator` to generate demo data)
 
 ```java
+// Set export parameters, such as data source name, data source, etc.
 List<TemplateExportPara> paras = new ArrayList<>();
 paras.add(new TemplateExportPara("BusinessUnit", DataGenerator.genBusinessUnit()));
 paras.add(new TemplateExportPara("Contract", DataGenerator.genContracts()));
-paras.add(new TemplateExportPara("Project", DataGenerator.genProjects()));
+paras.add(new TemplateExportPara("Project", DataGenerator.genProjects(1)));
 
-List<Product> products = DataGenerator.genProducts();
+List<Product> products = DataGenerator.genProducts(1);
 TemplateExportPara para3 = new TemplateExportPara("Product", products);
+// When a single sheet has multiple data sources, the data source above should be set to inserted
 para3.setInserted(true);
 paras.add(para3);
 
 TemplateExportPara para5 = new TemplateExportPara("Product2", products);
+// Horizontal fill
 para5.setDataDirection(DataDirection.Right);
 paras.add(para5);
 
+// (Optional operation) Remove unnecessary sheets
 ExcelSetting excelSetting = new ExcelSetting();
 excelSetting.setRemovedSheets(Arrays.asList("will be removed"));
 
-AutoExcel.save(this.getClass().getResource("/template/Common.xlsx").getPath(),
-               this.getClass().getResource("/").getPath() + "ExportWithTemplate.xlsx",
+AutoExcel.save(this.getClass().getResource("/template/Export.xlsx").getPath(),
+               this.getClass().getResource("/").getPath() + "AutoExcel.xlsx",
                paras,
                excelSetting);
 ```
@@ -86,11 +110,9 @@ Because the cell name determines what kind of data and how to fill in, it must b
 
 As shown in the figure, the name of each cell is indicated in the remarks, written in accordance with the rules of `DataSourceName.FieldName`
 
-java code：
-
 ```java
-String templatePath = this.getClass().getResource("/template/Common.xlsx").getPath();
-String outputPath = this.getClass().getResource("/").getPath() + "ExportWithTemplate.xlsx";
+String templatePath = this.getClass().getResource("/template/Export.xlsx").getPath();
+String outputPath = this.getClass().getResource("/").getPath() + "AutoExcel.xlsx";
 //DataGenerator.genBusinessUnit() used to generate demo data
 TemplateExportPara para = new TemplateExportPara("BusinessUnit", DataGenerator.genBusinessUnit());
 AutoExcel.save(templatePath, outputPath, para);
@@ -100,19 +122,21 @@ AutoExcel.save(templatePath, outputPath, para);
 
 ![image](http://www.fenghaitao.net/wp-content/uploads/2020/08/single_table_remark.png)
 
-If you want to export a list of data, you only need to name it according to the writing rules of the base object. Of course, the export of list data is often more complicated than the basic object. For example, you may need a column of row numbers, but you don’t want to do special processing in the code. At this time, you can use `DataSourceName.RowNo` to hand over the work to AutoExcel to process. Note that RowNo is a built-in field. If this field is included in the data source, it will be overwritten.
+If you want to export a list of data, you only need to name it according to the writing rules of the base object. Of course, the export of list data is often more complicated than the basic object. For example, you may need a column of row numbers, but you don’t want to do special processing in the code. At this time, you can use `DataSourceName.RowNo` to hand over the work to AutoExcel to process. Note that `RowNo` is a built-in field. If this field is included in the data source, it will be overwritten.
 
-There is also a very common situation, you have a cell with a formula in the table, such as: `=E6+F6`, you want the cell in the next row to be assigned the value `=E7+F7`. At this time, you should use `DataSourceName.Formula.xxxx`, you can use any formula you like, and AutoExcel will automatically fill it for you eventually. You can write whatever you want at the part of `xxxx`, as long as the name is unique. Formula is also a built-in field.
-
-java code：
+There is also a very common situation, you have a cell with a formula in the table, such as: `=E6+F6`, you want the cell in the next row to be assigned the value `=E7+F7`. At this time, you should use `DataSourceName.Formula.xxxx`, you can use any formula you like, and AutoExcel will automatically fill it for you eventually. You can write whatever you want at the part of `xxxx`, as long as the name is unique. `Formula` is also a built-in field.
 
 ```java
-String templatePath = this.getClass().getResource("/template/Common.xlsx").getPath();
-String outputPath = this.getClass().getResource("/").getPath() + "ExportWithTemplate.xlsx";
+String templatePath = this.getClass().getResource("/template/Export.xlsx").getPath();
+String outputPath = this.getClass().getResource("/").getPath() + "AutoExcel.xlsx";
 //DataGenerator.genContracts() used to generate demo data
 TemplateExportPara para = new TemplateExportPara("Contract", DataGenerator.genContracts());
 AutoExcel.save(templatePath, outputPath, para);
 ```
+
+If you have run the above code, you will find that AutoExcel automatically applies the cell style for you. Any style you want to apply to the exported data can be controlled by setting the style of the data start row (that is, the row of the cell you named) in the template.
+
+![image](http://www.fenghaitao.net/wp-content/uploads/2020/12/single_table_cell_style.png)
 
 ### Multi-table
 
@@ -122,11 +146,9 @@ Export multiple tables in one Sheet. If you have such a requirement, please set 
 
 A new naming rule is introduced here: `DataSourceName.FieldName.AggregateType`, used to total the specified fields. Currently, two aggregate types are supported: Sum and Avg.
 
-java code：
-
 ```java
-String templatePath = this.getClass().getResource("/template/Common.xlsx").getPath();
-String outputPath = this.getClass().getResource("/").getPath() + "ExportWithTemplate.xlsx";
+String templatePath = this.getClass().getResource("/template/Export.xlsx").getPath();
+String outputPath = this.getClass().getResource("/").getPath() + "AutoExcel.xlsx";
 List<TemplateExportPara> paras = new ArrayList<>();
 //DataGenerator.genProjects() used to generate demo data
 paras.add(new TemplateExportPara("Project", DataGenerator.genProjects()));
@@ -139,17 +161,15 @@ paras.add(para);
 AutoExcel.save(templatePath, outputPath, paras);
 ```
 
-### Fill data to the right
+### Horizontal fill
 
 ![image](http://www.fenghaitao.net/wp-content/uploads/2020/08/fill_data_to_the_right_remark.png)
 
 If you need to fill the data to the right instead of down, you just need to use `setDataDirection(DataDirection.Right)`.
 
-java code：
-
 ```java
-String templatePath = this.getClass().getResource("/template/Common.xlsx").getPath();
-String outputPath = this.getClass().getResource("/").getPath() + "ExportWithTemplate.xlsx";
+String templatePath = this.getClass().getResource("/template/Export.xlsx").getPath();
+String outputPath = this.getClass().getResource("/").getPath() + "AutoExcel.xlsx";
 TemplateExportPara para = new TemplateExportPara("Product2", DataGenerator.genProducts());
 para.setDataDirection(DataDirection.Right);  //Fill data to the right
 AutoExcel.save(templatePath, outputPath, para);
@@ -160,7 +180,7 @@ AutoExcel.save(templatePath, outputPath, para);
 Export directly, that is, the export process does not require the use of templates, and is suitable for integration into the general export function of the back-end system. The code is very simple.
 
 ```java
-String outputPath = this.getClass().getResource("/").getPath() + "Export.xlsx";
+String outputPath = this.getClass().getResource("/").getPath() + "Export Directly.xlsx";
 DirectExportPara para = new DirectExportPara(DataGenerator.genProjects());
 AutoExcel.save(outputPath, para);
 ```
@@ -181,7 +201,7 @@ List<FieldSetting> fieldSettings = new ArrayList<FieldSetting>() {{
     add(new FieldSetting("availablePrice", "Available Price"));
     add(new FieldSetting("availableAmount", "Available Amount"));
 }};
-String outputPath = this.getClass().getResource("/").getPath() + "Export.xlsx";
+String outputPath = this.getClass().getResource("/").getPath() + "Export Directly.xlsx";
 DirectExportPara para = new DirectExportPara(DataGenerator.genProjects(), "Projects", fieldSettings);
 AutoExcel.save(outputPath, para);
 ```
@@ -190,13 +210,24 @@ final effect:
 
 ![image](http://www.fenghaitao.net/wp-content/uploads/2020/08/export_directly2.png)
 
+Of course, you can also export multiple sheets at once.
+
+```java
+String outputPath = this.getClass().getResource("/").getPath() + "Export Directly.xlsx";
+List<DirectExportPara> paras = new ArrayList<>();
+paras.add(new DirectExportPara(DataGenerator.genProjects(200), "Projects",
+        DataGenerator.genProjectFieldSettings()));
+paras.add(new DirectExportPara(DataGenerator.genContracts()));
+AutoExcel.save(outputPath, paras);
+```
+
 ### Custom action
 
 AutoExcel is committed to dealing with general scenarios of import and export. If there is a personalized demand, you should take back the control of `Workbook` and perform personalized processing according to your needs. The save method provides two `Consumers`, of which `actionAhead` will be called before the export operation starts, and `actionBehind` will be called after the export is completed. You can use these two `Consumers` to add the functions you want.
 
 ```java
-String templatePath = this.getClass().getResource("/template/Common.xlsx").getPath();
-String outputPath = this.getClass().getResource("/").getPath() + "ExportWithTemplate.xlsx";
+String templatePath = this.getClass().getResource("/template/Export.xlsx").getPath();
+String outputPath = this.getClass().getResource("/").getPath() + "AutoExcel.xlsx";
 List<TemplateExportPara> paras = new ArrayList<>();
 paras.add(new TemplateExportPara("BusinessUnit", DataGenerator.genBusinessUnit()));
 Consumer<Workbook> actionAhead = Workbook -> {
@@ -210,28 +241,87 @@ AutoExcel.save(templatePath, outputPath, paras, actionAhead, actionBehind);
 
 ## Import
 
-Compared with export, import has the following characteristics:
-
-1. Only one name rule is supported: `DataSourceName.FieldName`.
-2. The situation where there are multiple tables in one sheet is not currently supported.
-
-3. The default data reading direction (DataDirection) is `null`, that is to read the basic object. If you need to read the list, you need to specify the reading direction as `Down`. Right direction reading is not currently supported.
-
-java code：
+Import in V2.0.0 no longer uses templates, so you need to specify the mapping relationship between column names and field names through `FieldSetting`, which may be stored in your database. Supports importing multiple sheets at the same time, and can specify the title row index and data row index.
 
 ```java
 List<ImportPara> importParas = new ArrayList<ImportPara>() {{
-    add(new ImportPara("BusinessUnit"));
-    add(new ImportPara("Contract", DataDirection.Down));
-    add(new ImportPara("Project", DataDirection.Down));
-    //add(new ImportPara("Product", DataDirection.Down));  not supported currently
+    add(new ImportPara(0, DataGenerator.genProductFieldSettings()));
+    add(new ImportPara(1, DataGenerator.genProjectFieldSettings(), 1, 5));
 }};
-String fileName = this.getClass().getResource("/").getPath() + "ExportWithTemplate.xlsx";
-HashMap<String, List<HashMap<String, Object>>> datas = AutoExcel.read(fileName, importParas);
+String fileName = this.getClass().getResource("/template/Import.xlsx").getPath();
+DataSet dataSet = AutoExcel.read(fileName, importParas);
+// Method 1: Obtain the original data without type conversion, you can
+//           check whether the data meets the requirements in this way
+List<Map<String, Object>> products = dataSet.get("Product");
+List<Map<String, Object>> projects = dataSet.get("Project");
+// Method 2: Obtain the data of the specified class through the sheet index, the type is
+//           automatically converted, and an exception will be thrown if the conversion fails
+// List<Product> products = dataSet.get(0, Product.class);
+// List<Project> projects= dataSet.get(1, Project.class);
+// Method 3: Obtain the data of the specified class through the sheet name, the type is
+//           automatically converted, and an exception will be thrown if the conversion fails
+// List<Product> products = dataSet.get("Product", Product.class);
+// List<Project> projects = dataSet.get("Project", Project.class);
 ```
+
+```java
+public static List<FieldSetting> genProjectFieldSettings() {
+    List<FieldSetting> fieldSettings = new ArrayList<>();
+    fieldSettings.add(new FieldSetting("projName", "Project Name"));
+    fieldSettings.add(new FieldSetting("projInfo", "Project Info."));
+    fieldSettings.add(new FieldSetting("basalArea", "Basal Area"));
+    fieldSettings.add(new FieldSetting("availableArea", "Available Area"));
+    fieldSettings.add(new FieldSetting("buildingArea", "Building Area"));
+    fieldSettings.add(new FieldSetting("buildingsNumber", "Buildings Number"));
+    fieldSettings.add(new FieldSetting("saleStartDate", "Sales Start Date"));
+    fieldSettings.add(new FieldSetting("landAcquisitionTime", "Land Acquisition Time"));
+    fieldSettings.add(new FieldSetting("availablePrice", "Available Price"));
+    fieldSettings.add(new FieldSetting("availableAmount", "Available Amount"));
+    fieldSettings.add(new FieldSetting("insideArea", "Inside Area"));
+    return fieldSettings;
+}
+
+public static List<FieldSetting> genProductFieldSettings() {
+    List<FieldSetting> fieldSettings = new ArrayList<FieldSetting>() {{
+        add(new FieldSetting("projName", "Project Name"));
+        add(new FieldSetting("basalArea", "Basal Area"));
+        add(new FieldSetting("availableArea", "Available Area"));
+        add(new FieldSetting("buildingArea", "Building Area"));
+        add(new FieldSetting("buildingsNumber", "Buildings Number"));
+    }};
+    return fieldSettings;
+}
+```
+
+Parameters of ImportPara:
+
+1. sheetIndex: required, sheet index
+2. fieldSettings: required,  column name and field name mapping
+3. titleIndex: optional，title index, start form 0
+4. dataStartIndex: optional，data start index, start form 0
+
+
+
+>### Why use FieldSetting instead of using annotations to declare column names?
+>
+>1. Non-intrusive, does not affect the original code.
+>2. When designing the system, in order to reuse the same configuration, such as page display, export, import, printing, etc., all of which display the same column name, we will store these configurations in a storage medium such as a database. Then load them when needed. Hard coding can also be avoided by this way, and dynamic configuration can be conveniently performed. FieldSetting is used to match this method. AutoExcel integrates import and export into your automation system as much as possible.
+
+
+
+## Million data test
+
+Unit: ms
+
+|                          | 10W rows and 10 columns of data | 100W rows and 10 columns of data |
+| ------------------------ | ------------------------------- | -------------------------------- |
+| Export with template     | 6,258                           | 23,540                           |
+| Export directly          | 5,711                           | 24,952                           |
+| Import                   | 4,466                           | 21,595                           |
+| Import + Type conversion | 4,823                           | 26,279                           |
 
 ## Run the sample code
 
-Please go to the unit test to get the complete sample code.
+Please go [here](https://github.com/feng-haitao/auto-excel/blob/master/src/test/java/net/fenghaitao/AutoExcelTest.java) to view the complete sample code
 
-![image](http://www.fenghaitao.net/wp-content/uploads/2020/08/unit_test.png)
+![image](http://www.fenghaitao.net/wp-content/uploads/2020/12/unit_test.png)
