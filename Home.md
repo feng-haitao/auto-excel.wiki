@@ -1,4 +1,4 @@
-[中文](http://www.fenghaitao.net/autoexcel-user-manual-v2) | English
+[中文](https://juejin.cn/post/6903170257574166536) | English
 
 ## Why AutoExcel?
 
