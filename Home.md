@@ -72,7 +72,14 @@ AutoExcel.save(this.getClass().getResource("/template/Export.xlsx").getPath(),
                paras,
                excelSetting);
 ```
-
+## Maven
+```xml
+<dependency>
+  <groupId>net.fenghaitao</groupId>
+  <artifactId>auto-excel</artifactId>
+  <version>2.0.0</version>
+</dependency>
+```
 
 ## Know the template
 
